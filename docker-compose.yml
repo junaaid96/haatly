@@ -1,0 +1,33 @@
+# Local infrastructure for Haatly.
+#   docker compose up -d                 → Postgres 18 + pgvector on localhost:5433
+#   docker compose --profile ai up -d    → also Ollama on localhost:11434 (free local LLM)
+services:
+  postgres:
+    image: pgvector/pgvector:pg18
+    container_name: haatly-postgres
+    environment:
+      POSTGRES_DB: haatly
+      POSTGRES_USER: haatly
+      POSTGRES_PASSWORD: haatly
+    ports:
+      - "5433:5432"
+    volumes:
+      - haatly-pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U haatly -d haatly"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  ollama:
+    image: ollama/ollama:latest
+    container_name: haatly-ollama
+    profiles: ["ai"]
+    ports:
+      - "11434:11434"
+    volumes:
+      - haatly-ollama:/root/.ollama
+
+volumes:
+  haatly-pgdata:
+  haatly-ollama:

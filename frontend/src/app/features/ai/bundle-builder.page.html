@@ -1,0 +1,74 @@
+<div class="container-page space-y-10 py-10">
+  <section class="relative overflow-clip rounded-[2.5rem] bg-gradient-to-br from-brand-600 via-orange-600 to-rose-600 p-8 text-white sm:p-12">
+    <div class="pointer-events-none absolute -right-24 -bottom-24 h-80 w-80 rounded-full bg-white/10 blur-2xl"></div>
+    <div class="relative max-w-3xl space-y-5">
+      <span class="chip !bg-white/15 !text-white"><ht-icon name="wand" [size]="13" /> AI bundle builder</span>
+      <h1 class="text-4xl font-extrabold sm:text-5xl">Describe it. Set a budget. Get a cart.</h1>
+      <p class="text-white/85">Our Spring AI planner breaks your need into the pieces you’ll want, then picks the best-rated products that fit the budget together.</p>
+      <form class="flex flex-col gap-3 rounded-3xl bg-white p-3 text-ink-900 sm:flex-row sm:items-center" (submit)="$event.preventDefault(); build()">
+        <input class="flex-1 bg-transparent px-3 py-2.5 outline-none" [value]="text()" (input)="text.set($any($event.target).value)" placeholder="e.g. Home office setup for a small apartment" aria-label="What do you need?" />
+        <label class="flex items-center gap-1 rounded-2xl bg-ink-100 px-3 py-2 text-sm">
+          <span class="text-ink-500">Budget $</span>
+          <input type="number" min="10" class="w-20 bg-transparent font-bold outline-none" [value]="budget()" (input)="budget.set(+$any($event.target).value || 0)" aria-label="Budget" />
+        </label>
+        <button type="submit" class="btn-dark !py-3" [disabled]="loading() || !text().trim()">
+          <ht-icon name="sparkles" [size]="16" /> {{ loading() ? 'Building…' : 'Build cart' }}
+        </button>
+      </form>
+      <div class="flex flex-wrap gap-2">
+        @for (i of ideas; track i.need) {
+          <button type="button" class="chip !bg-white/15 !text-white hover:!bg-white/25" (click)="pick(i)">{{ i.need }} · ${{ i.budget }}</button>
+        }
+      </div>
+    </div>
+  </section>
+
+  @if (error()) {
+    <div class="card p-5 text-sm text-rose-600">{{ error() }}</div>
+  }
+
+  @if (loading()) {
+    <div class="grid gap-4 md:grid-cols-2">
+      @for (i of [1, 2, 3, 4]; track i) {
+        <div class="skeleton h-28"></div>
+      }
+    </div>
+  } @else if (bundle(); as b) {
+    <div class="grid gap-8 lg:grid-cols-[1fr_340px]">
+      <div class="space-y-3">
+        <h2 class="section-title">Your “{{ b.need }}” cart</h2>
+        @for (item of items(); track item.product.id) {
+          <article class="card flex items-center gap-4 p-4">
+            <img [src]="item.product.imageUrl" [alt]="item.product.name" class="h-24 w-24 rounded-2xl object-cover" />
+            <div class="min-w-0 flex-1 space-y-1">
+              <p class="text-xs font-bold tracking-wide text-brand-600 uppercase">For: {{ item.forNeed }}</p>
+              <a [routerLink]="['/products', item.product.slug]" class="block font-semibold hover:text-brand-600">{{ item.product.name }}</a>
+              <ht-rating-stars [rating]="item.product.ratingAvg" [count]="item.product.ratingCount" />
+            </div>
+            <div class="text-right">
+              <p class="font-display text-xl font-bold">{{ item.product.price | currency: 'USD' }}</p>
+              <button type="button" class="text-xs text-ink-400 hover:text-rose-600" (click)="remove(item.product.id)">Remove</button>
+            </div>
+          </article>
+        } @empty {
+          <p class="text-ink-500">Nothing in our catalog matches this need within budget — try a larger budget or different wording.</p>
+        }
+        @if (b.unmatched.length) {
+          <p class="text-sm text-ink-500">Not included (no in-stock match within budget): {{ b.unmatched.join(', ') }}</p>
+        }
+      </div>
+      <aside class="card h-fit space-y-4 p-6 lg:sticky lg:top-28">
+        <p class="font-display text-lg font-bold">Bundle summary</p>
+        <div class="space-y-1">
+          <div class="flex justify-between text-sm"><span>{{ items().length }} items</span><span class="font-bold">{{ total() | currency: 'USD' }}</span></div>
+          <div class="h-2.5 overflow-hidden rounded-full bg-ink-100 dark:bg-ink-800">
+            <div class="h-full rounded-full bg-gradient-to-r from-brand-500 to-rose-500" [style.width.%]="budgetUsedPct()"></div>
+          </div>
+          <p class="text-xs text-ink-500">{{ budgetUsedPct() }}% of your {{ b.budget | currency: 'USD' : 'symbol' : '1.0-0' }} budget</p>
+        </div>
+        <button type="button" class="btn-primary w-full !py-3" [disabled]="!items().length" (click)="addAll()"><ht-icon name="cart" [size]="16" /> Add bundle to cart</button>
+        <button type="button" class="btn-ghost w-full" (click)="build()">Regenerate</button>
+      </aside>
+    </div>
+  }
+</div>

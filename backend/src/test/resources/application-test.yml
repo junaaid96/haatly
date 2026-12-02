@@ -1,0 +1,12 @@
+# Integration tests: fresh schema each run, no AI model reachable (proves graceful degradation).
+spring:
+  flyway:
+    clean-disabled: false
+  ai:
+    ollama:
+      base-url: http://127.0.0.1:9
+haatly:
+  media:
+    dir: ./target/test-media
+  ai:
+    probe-timeout: 500ms

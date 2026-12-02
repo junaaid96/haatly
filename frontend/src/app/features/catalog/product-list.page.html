@@ -1,0 +1,109 @@
+<div class="container-page py-10">
+  <nav class="mb-3 flex items-center gap-1 text-xs text-ink-400" aria-label="Breadcrumb">
+    <a routerLink="/" class="hover:text-brand-600">Home</a> <ht-icon name="chevron-right" [size]="12" /> <span>Shop</span>
+  </nav>
+  <div class="mb-8 flex flex-wrap items-end justify-between gap-4">
+    <div>
+      <h1 class="text-4xl font-extrabold">{{ heading() }}</h1>
+      @if (page(); as p) {
+        <p class="mt-1 text-sm text-ink-500">{{ p.totalElements }} products</p>
+      }
+    </div>
+    <label class="flex items-center gap-2 text-sm">
+      <span class="text-ink-500">Sort</span>
+      <select class="input !w-auto !py-2" [value]="query().sort" (change)="update({ sort: $any($event.target).value })" aria-label="Sort products">
+        @for (o of sortOptions; track o.value) {
+          <option [value]="o.value" [selected]="o.value === query().sort">{{ o.label }}</option>
+        }
+      </select>
+    </label>
+  </div>
+
+  <div class="grid gap-8 lg:grid-cols-[250px_1fr]">
+    <aside class="space-y-6" aria-label="Filters">
+      <div class="space-y-2">
+        <p class="label">Category</p>
+        <div class="flex flex-wrap gap-1.5 lg:flex-col lg:items-stretch">
+          <button type="button" class="filter-pill" [class.filter-pill-on]="!query().category" (click)="update({ category: null })">All</button>
+          @for (c of facets()?.categories ?? []; track c.id) {
+            <button type="button" class="filter-pill" [class.filter-pill-on]="query().category === c.slug" (click)="update({ category: c.slug })">
+              <span>{{ c.icon }}</span> {{ c.name }} <span class="ml-auto text-xs text-ink-400">{{ c.productCount }}</span>
+            </button>
+          }
+        </div>
+      </div>
+      <div class="space-y-2">
+        <p class="label">Price</p>
+        <div class="flex items-center gap-2">
+          <input class="input" type="number" min="0" placeholder="Min" [value]="query().minPrice ?? ''" (change)="setPrice('minPrice', $any($event.target).value)" aria-label="Minimum price" />
+          <span class="text-ink-400">–</span>
+          <input class="input" type="number" min="0" placeholder="Max" [value]="query().maxPrice ?? ''" (change)="setPrice('maxPrice', $any($event.target).value)" aria-label="Maximum price" />
+        </div>
+      </div>
+      <div class="space-y-2">
+        <p class="label">Rating</p>
+        @for (r of ratings; track r) {
+          <label class="flex cursor-pointer items-center gap-2 text-sm">
+            <input type="radio" name="rating" class="accent-brand-600" [checked]="query().minRating === r" (change)="update({ minRating: r })" />
+            {{ r }}★ & up
+          </label>
+        }
+      </div>
+      <div class="space-y-2">
+        <p class="label">Availability</p>
+        <label class="flex cursor-pointer items-center gap-2 text-sm">
+          <input type="checkbox" class="accent-brand-600" [checked]="query().inStock" (change)="toggleFlag('inStock')" /> In stock only
+        </label>
+        <label class="flex cursor-pointer items-center gap-2 text-sm">
+          <input type="checkbox" class="accent-brand-600" [checked]="query().onSale" (change)="toggleFlag('onSale')" /> On sale
+        </label>
+      </div>
+      <div class="space-y-2">
+        <p class="label">Brand</p>
+        <div class="max-h-60 space-y-1.5 overflow-y-auto">
+          @for (b of facets()?.brands ?? []; track b.id) {
+            <label class="flex cursor-pointer items-center gap-2 text-sm">
+              <input type="checkbox" class="accent-brand-600" [checked]="selectedBrands().has(b.slug)" (change)="toggleBrand(b.slug)" /> {{ b.name }}
+            </label>
+          }
+        </div>
+      </div>
+      @if (hasFilters()) {
+        <button type="button" class="btn-ghost btn-sm w-full" (click)="clear()"><ht-icon name="x" [size]="14" /> Clear filters</button>
+      }
+    </aside>
+
+    <section aria-live="polite">
+      @if (loading()) {
+        <div class="grid grid-cols-2 gap-5 md:grid-cols-3">
+          @for (i of [1, 2, 3, 4, 5, 6]; track i) {
+            <div class="skeleton aspect-[3/4]"></div>
+          }
+        </div>
+      } @else if (failed()) {
+        <ht-empty-state icon="alert" title="Couldn’t load products" message="The API is unreachable. Make sure the backend is running on port 8081." />
+      } @else if (products().length === 0) {
+        <ht-empty-state icon="search" title="No products match" message="Try removing a filter — or ask the AI assistant to find it for you.">
+          <button type="button" class="btn-dark mt-2" (click)="clear()">Clear filters</button>
+        </ht-empty-state>
+      } @else {
+        <ht-product-grid [products]="products()" columns="grid-cols-2 md:grid-cols-3" />
+        @if (pages().length > 1) {
+          <nav class="mt-10 flex justify-center gap-1.5" aria-label="Pagination">
+            @for (i of pages(); track i) {
+              <button
+                type="button"
+                class="h-10 w-10 rounded-full text-sm font-semibold"
+                [class]="i === page()!.page ? 'bg-ink-900 text-white dark:bg-white dark:text-ink-900' : 'hover:bg-ink-100 dark:hover:bg-ink-800'"
+                [attr.aria-current]="i === page()!.page ? 'page' : null"
+                (click)="update({ page: i })"
+              >
+                {{ i + 1 }}
+              </button>
+            }
+          </nav>
+        }
+      }
+    </section>
+  </div>
+</div>

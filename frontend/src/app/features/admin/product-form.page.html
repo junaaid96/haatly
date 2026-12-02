@@ -1,0 +1,133 @@
+<form class="space-y-6" [formGroup]="form" (ngSubmit)="save()">
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <div>
+      <a routerLink="/admin/products" class="text-sm text-ink-500 hover:text-brand-600">← Products</a>
+      <h1 class="text-3xl font-extrabold">{{ isEdit() ? 'Edit product' : 'New product' }}</h1>
+    </div>
+    <div class="flex gap-2">
+      @if (slug(); as s) {
+        <a [routerLink]="['/products', s]" target="_blank" class="btn-ghost">View in store</a>
+      }
+      <button type="submit" class="btn-primary" [disabled]="saving()">{{ saving() ? 'Saving…' : 'Save product' }}</button>
+    </div>
+  </div>
+
+  <div class="grid gap-6 xl:grid-cols-[1fr_360px]">
+    <div class="space-y-6">
+      <section class="card space-y-4 p-6">
+        <div>
+          <label class="label" for="pf-name">Name</label>
+          <input id="pf-name" class="input" formControlName="name" />
+          @if (invalid('name')) {
+            <p class="field-error">Name is required</p>
+          }
+        </div>
+        <div class="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label class="label" for="pf-cat">Category</label>
+            <select id="pf-cat" class="input" formControlName="categoryId">
+              <option [ngValue]="null" disabled>Select…</option>
+              @for (c of facets()?.categories ?? []; track c.id) {
+                <option [ngValue]="c.id">{{ c.icon }} {{ c.name }}</option>
+              }
+            </select>
+            @if (invalid('categoryId')) {
+              <p class="field-error">Choose a category</p>
+            }
+          </div>
+          <div>
+            <label class="label" for="pf-brand">Brand</label>
+            <select id="pf-brand" class="input" formControlName="brandId">
+              <option [ngValue]="null">No brand</option>
+              @for (b of facets()?.brands ?? []; track b.id) {
+                <option [ngValue]="b.id">{{ b.name }}</option>
+              }
+            </select>
+          </div>
+        </div>
+        <div><label class="label" for="pf-short">Short description</label><input id="pf-short" class="input" formControlName="shortDescription" /></div>
+        <div><label class="label" for="pf-desc">Description</label><textarea id="pf-desc" class="input min-h-40" formControlName="description"></textarea></div>
+        <div><label class="label" for="pf-tags">Tags (comma separated)</label><input id="pf-tags" class="input" formControlName="tags" /></div>
+      </section>
+
+      <section class="card space-y-4 p-6">
+        <div class="flex items-center justify-between">
+          <h2 class="font-display text-lg font-bold">Variants & inventory</h2>
+          <button type="button" class="btn-ghost btn-sm" (click)="addVariant()"><ht-icon name="plus" [size]="14" /> Add variant</button>
+        </div>
+        <div formArrayName="variants" class="space-y-3">
+          @for (v of variants.controls; track $index; let i = $index) {
+            <div class="grid gap-2 rounded-2xl border border-ink-200 p-3 sm:grid-cols-[1fr_1fr_0.7fr_0.7fr_0.7fr_0.6fr_auto] dark:border-ink-700" [formGroupName]="i">
+              <input class="input" formControlName="sku" placeholder="SKU" aria-label="SKU" />
+              <input class="input" formControlName="name" placeholder="Name" aria-label="Variant name" />
+              <input class="input" formControlName="color" placeholder="Color" aria-label="Color" />
+              <input class="input" formControlName="size" placeholder="Size" aria-label="Size" />
+              <input class="input" type="number" step="0.01" formControlName="price" placeholder="Price" aria-label="Price" />
+              <input class="input" type="number" formControlName="stock" placeholder="Stock" aria-label="Stock" />
+              <button type="button" class="btn-ghost btn-sm" [disabled]="variants.length === 1" aria-label="Remove variant" (click)="removeVariant(i)"><ht-icon name="trash" [size]="14" /></button>
+            </div>
+          }
+        </div>
+        @if (form.controls.variants.touched && form.controls.variants.invalid) {
+          <p class="field-error">Each variant needs a SKU, name, price above 0 and stock of 0 or more.</p>
+        }
+      </section>
+
+      <section class="card space-y-4 p-6">
+        <h2 class="font-display text-lg font-bold">SEO</h2>
+        <div><label class="label" for="pf-seot">SEO title</label><input id="pf-seot" class="input" formControlName="seoTitle" /></div>
+        <div><label class="label" for="pf-seod">Meta description</label><textarea id="pf-seod" class="input min-h-20" formControlName="seoDescription"></textarea></div>
+      </section>
+    </div>
+
+    <div class="space-y-6">
+      <section class="card space-y-4 overflow-hidden p-6">
+        <div class="flex items-center gap-2">
+          <span class="grid h-9 w-9 place-items-center rounded-xl bg-gradient-to-br from-brand-600 to-rose-600 text-white"><ht-icon name="sparkles" [size]="16" /></span>
+          <h2 class="font-display text-lg font-bold">AI copywriter</h2>
+        </div>
+        <p class="text-xs text-ink-500">Generates a description, short pitch, tags, SEO title and meta description with Spring AI.</p>
+        <div><label class="label" for="pf-kw">Key features / keywords</label><textarea id="pf-kw" class="input min-h-20" formControlName="keywords" placeholder="e.g. bamboo, dishwasher safe, 500 ml"></textarea></div>
+        <div>
+          <label class="label" for="pf-tone">Tone</label>
+          <select id="pf-tone" class="input" formControlName="tone">
+            <option value="friendly">Friendly</option>
+            <option value="premium">Premium</option>
+            <option value="playful">Playful</option>
+            <option value="technical">Technical</option>
+          </select>
+        </div>
+        <button type="button" class="btn-dark w-full" [disabled]="generating()" (click)="generateCopy()">
+          <ht-icon name="wand" [size]="16" /> {{ generating() ? 'Writing…' : 'Generate copy & SEO' }}
+        </button>
+        @if (copySource(); as src) {
+          <p class="text-xs text-ink-500">Last generated by: <b>{{ src === 'ai' ? 'AI model' : 'offline template' }}</b></p>
+        }
+      </section>
+
+      <section class="card space-y-4 p-6">
+        <h2 class="font-display text-lg font-bold">Pricing & visibility</h2>
+        <div><label class="label" for="pf-cmp">Compare-at price (optional)</label><input id="pf-cmp" type="number" step="0.01" class="input" formControlName="compareAtPrice" /></div>
+        <label class="flex items-center gap-2 text-sm"><input type="checkbox" class="accent-brand-600" formControlName="active" /> Visible in store</label>
+        <label class="flex items-center gap-2 text-sm"><input type="checkbox" class="accent-brand-600" formControlName="featured" /> Featured on home page</label>
+      </section>
+
+      <section class="card space-y-4 p-6">
+        <h2 class="font-display text-lg font-bold">Images</h2>
+        <div class="grid grid-cols-3 gap-2">
+          @for (url of images(); track $index) {
+            <div class="group relative">
+              <img [src]="url" alt="" class="aspect-square w-full rounded-xl object-cover" />
+              <button type="button" class="absolute top-1 right-1 rounded-full bg-white p-1 text-ink-700 shadow" aria-label="Remove image" (click)="removeImage(url)"><ht-icon name="x" [size]="12" /></button>
+            </div>
+          }
+        </div>
+        <label class="btn-ghost w-full cursor-pointer">
+          <ht-icon name="upload" [size]="16" /> Upload image
+          <input type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" class="sr-only" (change)="upload($event)" />
+        </label>
+        <p class="text-xs text-ink-500">Products without images get a generated illustration.</p>
+      </section>
+    </div>
+  </div>
+</form>

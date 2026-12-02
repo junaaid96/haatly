@@ -1,0 +1,106 @@
+spring:
+  application:
+    name: haatly-backend
+  config:
+    import: optional:file:../.env[.properties],optional:file:.env[.properties]
+  threads:
+    virtual:
+      enabled: true
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5433/haatly}
+    username: ${DB_USERNAME:haatly}
+    password: ${DB_PASSWORD:haatly}
+    hikari:
+      maximum-pool-size: 10
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        default_batch_fetch_size: 50
+        jdbc.time_zone: UTC
+  flyway:
+    enabled: true
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 10MB
+  mvc:
+    problemdetails:
+      enabled: true
+  jackson:
+    deserialization:
+      # Jackson 3 rejects omitted primitives by default; treat them as 0/false for friendlier APIs.
+      fail-on-null-for-primitives: false
+  ai:
+    model:
+      chat: ${AI_CHAT_PROVIDER:ollama}
+      embedding: ${AI_EMBEDDING_PROVIDER:ollama}
+      image: none
+      moderation: none
+      decision: none
+      audio:
+        speech: none
+        transcription: none
+    vectorstore:
+      type: none
+    ollama:
+      base-url: ${OLLAMA_BASE_URL:http://localhost:11434}
+      chat:
+        model: ${OLLAMA_CHAT_MODEL:qwen2.5:1.5b}
+        temperature: 0.3
+      embedding:
+        model: ${OLLAMA_EMBEDDING_MODEL:nomic-embed-text}
+    openai:
+      api-key: ${OPENAI_API_KEY:not-configured}
+      base-url: ${OPENAI_BASE_URL:https://api.groq.com/openai/v1}
+      chat:
+        model: ${OPENAI_CHAT_MODEL:llama-3.3-70b-versatile}
+        temperature: 0.3
+      embedding:
+        model: ${OPENAI_EMBEDDING_MODEL:gemini-embedding-001}
+        dimensions: 768
+
+server:
+  port: ${SERVER_PORT:8081}
+  shutdown: graceful
+  compression:
+    enabled: true
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: when-authorized
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+    operations-sorter: method
+  api-docs:
+    path: /v3/api-docs
+
+haatly:
+  jwt:
+    secret: ${JWT_SECRET:haatly-local-dev-secret-change-me-please-0123456789}
+    ttl: ${JWT_TTL:P7D}
+  cors:
+    allowed-origins: ${CORS_ORIGINS:http://localhost:4201}
+  media:
+    dir: ${MEDIA_DIR:./data/media}
+    public-base-url: ${MEDIA_BASE_URL:http://localhost:8081/media}
+  seed:
+    enabled: ${SEED_DEMO_DATA:true}
+  ai:
+    embedding-dimensions: 768
+    probe-timeout: 2s
+
+logging:
+  level:
+    org.springframework.ai: WARN
+    # macOS-only native DNS resolver is optional; the JDK fallback works fine.
+    io.netty.resolver.dns.DnsServerAddressStreamProviders: OFF

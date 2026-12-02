@@ -1,0 +1,148 @@
+<section class="relative overflow-hidden">
+  <div class="pointer-events-none absolute -top-40 -right-40 h-[520px] w-[520px] rounded-full bg-brand-400/25 blur-3xl"></div>
+  <div class="pointer-events-none absolute top-40 -left-40 h-[420px] w-[420px] rounded-full bg-rose-400/15 blur-3xl"></div>
+  <div class="container-page relative grid items-center gap-12 py-16 lg:grid-cols-[1.15fr_1fr] lg:py-24">
+    <div class="space-y-7">
+      <span class="chip !bg-brand-100 !text-brand-700 dark:!bg-brand-500/15 dark:!text-brand-300">
+        <ht-icon name="sparkles" [size]="14" /> Spring AI shopping assistant built in
+      </span>
+      <h1 class="text-5xl leading-[1.02] font-extrabold sm:text-6xl lg:text-7xl">
+        Tell us the need.<br />
+        <span class="bg-gradient-to-r from-brand-600 to-rose-600 bg-clip-text text-transparent">We’ll fill the bag.</span>
+      </h1>
+      <p class="max-w-xl text-lg text-ink-600 dark:text-ink-300">
+        Haatly is a modern market for everyday gear. Describe what you’re shopping for and our AI builds a cart within your budget — or browse
+        like it’s the neighbourhood haat.
+      </p>
+      <form class="card flex flex-col gap-2 !rounded-2xl p-2 sm:flex-row" (submit)="$event.preventDefault(); buildCart()">
+        <input
+          class="flex-1 bg-transparent px-4 py-3 text-base outline-none"
+          placeholder="e.g. a cozy reading corner under $200"
+          [value]="need()"
+          (input)="need.set($any($event.target).value)"
+          aria-label="Describe what you need"
+        />
+        <button type="submit" class="btn-primary !py-3"><ht-icon name="wand" [size]="18" /> Build my cart</button>
+      </form>
+      <div class="flex flex-wrap gap-2">
+        @for (p of prompts; track p) {
+          <button type="button" class="chip hover:bg-brand-100 dark:hover:bg-brand-500/20" (click)="buildCart(p)">{{ p }}</button>
+        }
+        <button type="button" class="chip !bg-ink-900 !text-white dark:!bg-white dark:!text-ink-900" (click)="askAssistant()">
+          <ht-icon name="bot" [size]="13" /> Chat instead
+        </button>
+      </div>
+    </div>
+    <div class="relative hidden lg:block">
+      <div class="grid grid-cols-2 gap-4">
+        @for (p of data()?.featured?.slice(0, 4) ?? []; track p.id; let i = $index) {
+          <a
+            [routerLink]="['/products', p.slug]"
+            class="card group overflow-hidden !rounded-[2rem] p-3 transition hover:-translate-y-1"
+            [class.translate-y-8]="i % 2 === 1"
+          >
+            <img [src]="p.imageUrl" [alt]="p.name" class="aspect-square w-full rounded-[1.5rem] object-cover" />
+            <div class="flex items-center justify-between px-1 pt-3">
+              <span class="truncate text-sm font-semibold">{{ p.name }}</span>
+              <span class="text-sm font-bold text-brand-600">${{ p.price }}</span>
+            </div>
+          </a>
+        }
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="container-page space-y-20">
+  @if (data()?.failed) {
+    <div class="card border-rose-200 p-6 text-sm text-rose-700 dark:border-rose-500/30 dark:text-rose-300">
+      Couldn’t reach the Haatly API. Start the backend on <b>http://localhost:8081</b> and refresh.
+    </div>
+  }
+
+  <section class="space-y-6">
+    <div class="flex items-end justify-between">
+      <h2 class="section-title">Shop by category</h2>
+      <a routerLink="/products" class="link text-sm">View all</a>
+    </div>
+    <div class="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-8">
+      @for (c of data()?.categories ?? []; track c.id) {
+        <a
+          [routerLink]="['/products']"
+          [queryParams]="{ category: c.slug }"
+          class="group flex flex-col items-center gap-2 rounded-3xl border border-ink-200/70 px-3 py-5 text-center transition hover:-translate-y-0.5 dark:border-ink-800"
+          [style]="categoryStyle(c)"
+        >
+          <span class="text-4xl transition group-hover:scale-110">{{ c.icon }}</span>
+          <span class="text-sm font-semibold">{{ c.name }}</span>
+          <span class="text-[11px] text-ink-400">{{ c.productCount }} items</span>
+        </a>
+      } @empty {
+        @for (i of [1, 2, 3, 4, 5, 6, 7, 8]; track i) {
+          <div class="skeleton h-32"></div>
+        }
+      }
+    </div>
+  </section>
+
+  @if (data()?.banners?.length) {
+    <section class="grid gap-4 lg:grid-cols-2" aria-label="Promotions">
+      @for (b of data()!.banners; track b.id) {
+        <ht-promo-banner [banner]="b" />
+      }
+    </section>
+  }
+
+  <section class="grid gap-4 md:grid-cols-4">
+    @for (h of highlights; track h.title) {
+      <a [routerLink]="h.link" class="card group p-6 transition hover:border-brand-300">
+        <span class="mb-4 grid h-11 w-11 place-items-center rounded-2xl bg-brand-600 text-white transition group-hover:rotate-6">
+          <ht-icon [name]="h.icon" />
+        </span>
+        <p class="font-display text-lg font-bold">{{ h.title }}</p>
+        <p class="mt-1 text-sm text-ink-500 dark:text-ink-400">{{ h.text }}</p>
+      </a>
+    }
+  </section>
+
+  <section class="space-y-6">
+    <div class="flex items-end justify-between">
+      <div>
+        <h2 class="section-title">Featured right now</h2>
+        <p class="text-sm text-ink-500">Hand-picked favourites from the Haatly community.</p>
+      </div>
+      <a routerLink="/products" [queryParams]="{ featured: true }" class="link text-sm">See more</a>
+    </div>
+    <ht-product-grid [products]="data()?.featured ?? []" />
+  </section>
+
+  <section class="grid gap-8 overflow-hidden rounded-[2.5rem] bg-ink-900 p-8 text-white sm:p-12 lg:grid-cols-2 dark:bg-ink-900">
+    <div class="space-y-4">
+      <span class="chip !bg-white/10 !text-white"><ht-icon name="tag" [size]="13" /> Deals</span>
+      <h2 class="font-display text-4xl font-extrabold">Price dropped. <span class="text-brand-400">Grab it.</span></h2>
+      <p class="max-w-md text-ink-300">
+        Every product keeps a 90-day price history. Set an alert on anything and we’ll ping you — in-app and live — when it hits your price.
+      </p>
+      <a routerLink="/products" [queryParams]="{ onSale: true }" class="btn-primary">Shop all deals <ht-icon name="arrow-right" [size]="16" /></a>
+    </div>
+    <div class="grid grid-cols-2 gap-3 text-ink-900 dark:text-ink-100">
+      @for (p of data()?.deals ?? []; track p.id) {
+        <a [routerLink]="['/products', p.slug]" class="flex items-center gap-3 rounded-2xl bg-white p-3 dark:bg-ink-800">
+          <img [src]="p.imageUrl" [alt]="p.name" class="h-16 w-16 rounded-xl object-cover" />
+          <span class="min-w-0">
+            <span class="block truncate text-sm font-semibold">{{ p.name }}</span>
+            <span class="text-sm font-bold text-brand-600">${{ p.price }}</span>
+            <span class="ml-1 text-xs text-ink-400 line-through">${{ p.compareAtPrice }}</span>
+          </span>
+        </a>
+      }
+    </div>
+  </section>
+
+  <section class="space-y-6">
+    <h2 class="section-title">Top rated</h2>
+    <ht-product-grid [products]="data()?.popular ?? []" />
+  </section>
+
+  <ht-recently-viewed />
+</div>

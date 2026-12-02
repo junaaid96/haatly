@@ -1,0 +1,118 @@
+@if (store.open()) {
+  <section
+    class="fixed right-4 bottom-24 z-50 flex h-[min(640px,75vh)] w-[min(420px,calc(100vw-2rem))] flex-col overflow-hidden rounded-3xl border border-ink-200 bg-white shadow-2xl shadow-ink-900/20 dark:border-ink-800 dark:bg-ink-900"
+    aria-label="AI shopping assistant"
+  >
+    <header class="flex items-center gap-3 bg-gradient-to-br from-brand-600 to-rose-600 px-5 py-4 text-white">
+      <span class="grid h-10 w-10 place-items-center rounded-2xl bg-white/20"><ht-icon name="bot" /></span>
+      <div class="flex-1">
+        <p class="font-display text-lg leading-tight font-bold">Haatly Assistant</p>
+        <p class="text-xs text-white/80">
+          @if (store.status(); as s) {
+            @if (s.chatAvailable) {
+              Powered by Spring AI · {{ s.chatModel }}
+            } @else {
+              Offline mode · smart rules
+            }
+          } @else {
+            Spring AI shopping assistant
+          }
+        </p>
+      </div>
+      <button type="button" class="rounded-full p-1.5 hover:bg-white/20" aria-label="New conversation" title="New conversation" (click)="store.reset()">
+        <ht-icon name="plus" [size]="18" />
+      </button>
+      <button type="button" class="rounded-full p-1.5 hover:bg-white/20" aria-label="Close assistant" (click)="store.toggle(false)">
+        <ht-icon name="x" [size]="18" />
+      </button>
+    </header>
+
+    <div #scroller class="flex-1 space-y-4 overflow-y-auto px-4 py-4">
+      @for (m of store.messages(); track $index) {
+        <div class="flex" [class.justify-end]="m.role === 'user'">
+          <div
+            class="max-w-[88%] rounded-2xl px-4 py-2.5 text-sm leading-relaxed"
+            [class]="m.role === 'user' ? 'rounded-br-md bg-ink-900 text-white whitespace-pre-line dark:bg-white dark:text-ink-900' : 'chat-md rounded-bl-md bg-ink-100 dark:bg-ink-800'"
+          >
+            @if (m.role === 'user') {
+              {{ m.text }}
+            } @else {
+              <div [innerHTML]="m.text | chatMarkdown"></div>
+            }
+          </div>
+        </div>
+        @if (m.bundle?.items?.length && m.bundle; as b) {
+          <div class="rounded-2xl border border-brand-200 bg-brand-50/60 p-3 dark:border-brand-500/30 dark:bg-brand-500/5">
+            <p class="mb-2 text-xs font-bold tracking-wide text-brand-700 uppercase dark:text-brand-300">
+              Suggested cart · {{ b.total | currency: 'USD' }} of {{ b.budget | currency: 'USD' }}
+            </p>
+            <ul class="space-y-1.5 text-sm">
+              @for (item of b.items; track item.product.id) {
+                <li class="flex justify-between gap-2">
+                  <a [routerLink]="['/products', item.product.slug]" class="truncate hover:text-brand-600">{{ item.product.name }}</a>
+                  <span class="font-semibold">{{ item.product.price | currency: 'USD' }}</span>
+                </li>
+              }
+            </ul>
+            <button type="button" class="btn-primary btn-sm mt-3 w-full" (click)="addBundle(b)">
+              <ht-icon name="cart" [size]="14" /> Add all {{ b.items.length }} to cart
+            </button>
+          </div>
+        } @else if (m.products?.length) {
+          <div class="no-scrollbar -mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
+            @for (p of m.products; track p.id) {
+              <div class="w-40 shrink-0 rounded-2xl border border-ink-200 bg-white p-2 dark:border-ink-700 dark:bg-ink-900">
+                <a [routerLink]="['/products', p.slug]" class="block">
+                  <img [src]="p.imageUrl" [alt]="p.name" class="aspect-square w-full rounded-xl object-cover" />
+                  <p class="mt-1.5 line-clamp-2 text-xs font-semibold">{{ p.name }}</p>
+                </a>
+                <div class="mt-1 flex items-center justify-between">
+                  <span class="text-sm font-bold">{{ p.price | currency: 'USD' }}</span>
+                  <button type="button" class="rounded-full bg-brand-600 p-1.5 text-white" [attr.aria-label]="'Add ' + p.name" (click)="cart.quickAdd(p)">
+                    <ht-icon name="plus" [size]="14" />
+                  </button>
+                </div>
+              </div>
+            }
+          </div>
+        }
+      }
+      @if (store.busy()) {
+        <div class="flex gap-1.5 px-2" aria-label="Assistant is typing">
+          <span class="h-2 w-2 animate-bounce rounded-full bg-brand-500"></span>
+          <span class="h-2 w-2 animate-bounce rounded-full bg-brand-500 [animation-delay:120ms]"></span>
+          <span class="h-2 w-2 animate-bounce rounded-full bg-brand-500 [animation-delay:240ms]"></span>
+        </div>
+      }
+      @if (store.messages().length === 1) {
+        <div class="flex flex-wrap gap-2 pt-2">
+          @for (s of suggestions; track s) {
+            <button type="button" class="chip hover:bg-brand-100 dark:hover:bg-brand-500/20" (click)="store.ask(s)">{{ s }}</button>
+          }
+        </div>
+      }
+    </div>
+
+    <form class="flex items-center gap-2 border-t border-ink-100 p-3 dark:border-ink-800" (submit)="$event.preventDefault(); send()">
+      <input
+        class="input !rounded-full"
+        placeholder="Ask for products, gifts or a full setup…"
+        [value]="draft()"
+        (input)="draft.set($any($event.target).value)"
+        aria-label="Message"
+      />
+      <button type="submit" class="btn-primary !rounded-full !p-3" [disabled]="store.busy() || !draft().trim()" aria-label="Send">
+        <ht-icon name="send" [size]="16" />
+      </button>
+    </form>
+  </section>
+}
+<button
+  type="button"
+  class="fixed right-4 bottom-4 z-50 flex items-center gap-2 rounded-full bg-gradient-to-br from-brand-600 to-rose-600 py-3.5 pr-5 pl-4 font-semibold text-white shadow-xl shadow-brand-600/30 transition hover:scale-105"
+  [attr.aria-expanded]="store.open()"
+  (click)="store.toggle()"
+>
+  <ht-icon [name]="store.open() ? 'x' : 'sparkles'" />
+  <span class="hidden sm:inline">{{ store.open() ? 'Close' : 'Ask Haatly AI' }}</span>
+</button>

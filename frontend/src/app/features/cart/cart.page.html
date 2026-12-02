@@ -1,0 +1,66 @@
+<div class="container-page space-y-12 py-10">
+  <h1 class="text-4xl font-extrabold">Your cart</h1>
+  @if (items().length) {
+    <div class="grid gap-8 lg:grid-cols-[1fr_360px]">
+      <div class="space-y-4">
+        <div class="card space-y-2 p-5">
+          @if (store.freeShippingLeft() > 0) {
+            <p class="text-sm">Add <b>{{ store.freeShippingLeft() | currency: 'USD' }}</b> more for <b>free standard shipping</b>.</p>
+          } @else {
+            <p class="text-sm font-semibold text-emerald-600"><ht-icon name="truck" [size]="16" /> You’ve unlocked free standard shipping!</p>
+          }
+          <div class="h-2 overflow-hidden rounded-full bg-ink-100 dark:bg-ink-800">
+            <div class="h-full rounded-full bg-brand-600 transition-all" [style.width.%]="freeShippingPct()"></div>
+          </div>
+        </div>
+        @for (item of items(); track item.id) {
+          <article class="card flex gap-4 p-4">
+            <a [routerLink]="['/products', item.productSlug]" class="shrink-0">
+              <img [src]="item.imageUrl" [alt]="item.productName" class="h-28 w-28 rounded-2xl object-cover" />
+            </a>
+            <div class="flex min-w-0 flex-1 flex-col">
+              <div class="flex justify-between gap-3">
+                <div class="min-w-0">
+                  <a [routerLink]="['/products', item.productSlug]" class="font-semibold hover:text-brand-600">{{ item.productName }}</a>
+                  <p class="text-sm text-ink-500">{{ item.variantName }} · {{ item.unitPrice | currency: 'USD' }}</p>
+                  @if (item.quantity > item.stock) {
+                    <p class="text-xs text-rose-600">Only {{ item.stock }} available</p>
+                  }
+                </div>
+                <p class="font-display text-lg font-bold">{{ item.lineTotal | currency: 'USD' }}</p>
+              </div>
+              <div class="mt-auto flex items-center justify-between pt-3">
+                <div class="flex items-center rounded-full border border-ink-200 dark:border-ink-700">
+                  <button type="button" class="p-2.5" aria-label="Decrease quantity" (click)="setQty(item, item.quantity - 1)"><ht-icon name="minus" [size]="14" /></button>
+                  <span class="w-8 text-center text-sm font-semibold">{{ item.quantity }}</span>
+                  <button type="button" class="p-2.5 disabled:opacity-30" aria-label="Increase quantity" [disabled]="item.quantity >= item.stock" (click)="setQty(item, item.quantity + 1)">
+                    <ht-icon name="plus" [size]="14" />
+                  </button>
+                </div>
+                <button type="button" class="flex items-center gap-1 text-sm text-ink-500 hover:text-rose-600" (click)="remove(item)"><ht-icon name="trash" [size]="15" /> Remove</button>
+              </div>
+            </div>
+          </article>
+        }
+      </div>
+      <aside class="card h-fit space-y-4 p-6 lg:sticky lg:top-28">
+        <p class="font-display text-xl font-bold">Order summary</p>
+        <div class="flex justify-between text-sm"><span>Subtotal ({{ store.count() }} items)</span><span class="font-semibold">{{ store.subtotal() | currency: 'USD' }}</span></div>
+        <p class="text-xs text-ink-500">Shipping, tax, coupons and Haatly points are applied at checkout.</p>
+        <button type="button" class="btn-primary w-full !py-3.5" [disabled]="hasStockIssue()" (click)="checkout()">Checkout <ht-icon name="arrow-right" [size]="16" /></button>
+        <a routerLink="/products" class="btn-ghost w-full">Continue shopping</a>
+        <div class="flex items-center gap-2 rounded-2xl bg-ink-50 p-3 text-xs text-ink-500 dark:bg-ink-800/60">
+          <ht-icon name="card" [size]="16" /> Simulated payments — use test card 4242 4242 4242 4242.
+        </div>
+      </aside>
+    </div>
+  } @else {
+    <ht-empty-state icon="bag" title="Your cart is empty" message="Find something you love — or let the AI build a cart for you.">
+      <div class="mt-2 flex gap-2">
+        <a routerLink="/products" class="btn-primary">Start shopping</a>
+        <a routerLink="/bundle" class="btn-ghost"><ht-icon name="wand" [size]="16" /> AI bundle builder</a>
+      </div>
+    </ht-empty-state>
+  }
+  <ht-recently-viewed />
+</div>

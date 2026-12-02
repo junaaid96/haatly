@@ -1,0 +1,163 @@
+<header class="sticky top-0 z-40 border-b border-ink-200/70 bg-white/80 backdrop-blur-xl dark:border-ink-800 dark:bg-ink-950/80">
+  <div class="bg-ink-900 text-center text-xs font-medium text-white dark:bg-brand-600">
+    <p class="container-page py-2">Free standard shipping over $75 · Earn 1 Haatly point per $1 · Try code <b>WELCOME10</b></p>
+  </div>
+  <div class="container-page flex h-16 items-center gap-3 lg:gap-6">
+    <button type="button" class="btn-ghost btn-sm lg:hidden" aria-label="Menu" (click)="toggleMenu('mobile')">
+      <ht-icon name="menu" />
+    </button>
+    <a routerLink="/" class="shrink-0" aria-label="Haatly home"><ht-logo /></a>
+
+    <nav class="hidden items-center gap-1 lg:flex">
+      @for (item of nav; track item.label) {
+        <a
+          [routerLink]="item.link"
+          [queryParams]="item.query"
+          routerLinkActive="!text-brand-600"
+          [routerLinkActiveOptions]="{ exact: true }"
+          class="rounded-full px-3 py-2 text-sm font-semibold text-ink-600 transition hover:text-ink-900 dark:text-ink-300 dark:hover:text-white"
+          >{{ item.label }}</a
+        >
+      }
+    </nav>
+
+    <form class="relative ml-auto hidden max-w-md flex-1 md:block" role="search" (ngSubmit)="search()">
+      <ht-icon name="search" [size]="18" class="absolute top-1/2 left-3.5 -translate-y-1/2 text-ink-400" />
+      <input
+        class="input !rounded-full !py-2.5 !pr-24 !pl-10"
+        name="q"
+        placeholder="Search or describe what you need…"
+        [ngModel]="query()"
+        (ngModelChange)="query.set($event)"
+        aria-label="Search products"
+      />
+      <button
+        type="button"
+        class="absolute top-1/2 right-2 -translate-y-1/2 rounded-full border border-ink-200 px-2 py-1 text-[11px] font-semibold text-ink-500 dark:border-ink-700"
+        (click)="palette.toggle(true)"
+      >
+        {{ shortcut }}
+      </button>
+    </form>
+
+    <div class="ml-auto flex items-center gap-0.5 md:ml-0">
+      <button
+        type="button"
+        class="btn-ghost btn-sm !rounded-full !px-2.5 text-brand-600"
+        aria-label="Open AI assistant"
+        title="AI shopping assistant"
+        (click)="assistant.toggle()"
+      >
+        <ht-icon name="sparkles" />
+      </button>
+      <button type="button" class="btn-ghost btn-sm !rounded-full !px-2.5 md:hidden" aria-label="Search" (click)="palette.toggle(true)">
+        <ht-icon name="search" />
+      </button>
+      <a routerLink="/compare" class="btn-ghost btn-sm relative hidden !rounded-full !px-2.5 sm:inline-flex" aria-label="Compare" title="Compare">
+        <ht-icon name="compare" />
+        @if (compare.count()) {
+          <span class="badge-dot">{{ compare.count() }}</span>
+        }
+      </a>
+      <a routerLink="/account/wishlist" class="btn-ghost btn-sm relative hidden !rounded-full !px-2.5 sm:inline-flex" aria-label="Wishlist" title="Wishlist">
+        <ht-icon name="heart" />
+        @if (wishCount()) {
+          <span class="badge-dot">{{ wishCount() }}</span>
+        }
+      </a>
+      @if (auth.isLoggedIn()) {
+        <div class="relative">
+          <button type="button" class="btn-ghost btn-sm relative !rounded-full !px-2.5" aria-label="Notifications" (click)="toggleMenu('bell')">
+            <ht-icon name="bell" />
+            @if (notifications.unread()) {
+              <span class="badge-dot">{{ notifications.unread() }}</span>
+            }
+            @if (notifications.live()) {
+              <span class="absolute bottom-1 left-1 h-2 w-2 rounded-full bg-emerald-500 ring-2 ring-white dark:ring-ink-950" title="Live updates on"></span>
+            }
+          </button>
+          @if (menu() === 'bell') {
+            <div class="dropdown right-0 w-80">
+              <div class="flex items-center justify-between border-b border-ink-100 px-4 py-3 dark:border-ink-800">
+                <p class="font-bold">Notifications</p>
+                <span class="chip !text-[11px]"><ht-icon name="live" [size]="12" /> {{ notifications.live() ? 'Live' : 'Offline' }}</span>
+              </div>
+              <ul class="max-h-96 overflow-y-auto">
+                @for (n of notifications.items(); track n.id) {
+                  <li>
+                    <a
+                      [routerLink]="n.link ?? '/account/notifications'"
+                      class="block px-4 py-3 hover:bg-ink-50 dark:hover:bg-ink-800/60"
+                      (click)="closeMenus()"
+                    >
+                      <p class="text-sm font-semibold">{{ n.title }}</p>
+                      <p class="line-clamp-2 text-xs text-ink-500 dark:text-ink-400">{{ n.message }}</p>
+                      <p class="mt-1 text-[11px] text-ink-400">{{ n.createdAt | date: 'MMM d, h:mm a' }}</p>
+                    </a>
+                  </li>
+                } @empty {
+                  <li class="px-4 py-8 text-center text-sm text-ink-500">You're all caught up.</li>
+                }
+              </ul>
+            </div>
+          }
+        </div>
+      }
+      <a routerLink="/cart" class="btn-ghost btn-sm relative !rounded-full !px-2.5" aria-label="Cart">
+        <ht-icon name="bag" />
+        @if (cart.count()) {
+          <span class="badge-dot !bg-brand-600">{{ cart.count() }}</span>
+        }
+      </a>
+      <button
+        type="button"
+        class="btn-ghost btn-sm !rounded-full !px-2.5"
+        [attr.aria-label]="theme.dark() ? 'Switch to light mode' : 'Switch to dark mode'"
+        (click)="theme.toggle()"
+      >
+        <ht-icon [name]="theme.dark() ? 'sun' : 'moon'" />
+      </button>
+      @if (auth.user(); as user) {
+        <div class="relative">
+          <button
+            type="button"
+            class="ml-1 grid h-9 w-9 place-items-center rounded-full bg-brand-600 text-sm font-bold text-white"
+            aria-label="Account menu"
+            (click)="toggleMenu('account')"
+          >
+            {{ user.fullName.charAt(0) }}
+          </button>
+          @if (menu() === 'account') {
+            <div class="dropdown right-0 w-60 py-2" role="menu">
+              <p class="px-4 pt-1 pb-2 text-sm">
+                <span class="block font-bold">{{ user.fullName }}</span>
+                <span class="text-xs text-ink-500">{{ user.email }}</span>
+              </p>
+              @if (auth.isAdmin()) {
+                <a routerLink="/admin" class="menu-item" (click)="closeMenus()"><ht-icon name="dashboard" [size]="16" /> Admin dashboard</a>
+              }
+              <a routerLink="/account" class="menu-item" (click)="closeMenus()"><ht-icon name="user" [size]="16" /> My account</a>
+              <a routerLink="/account/orders" class="menu-item" (click)="closeMenus()"><ht-icon name="package" [size]="16" /> Orders</a>
+              <a routerLink="/account/alerts" class="menu-item" (click)="closeMenus()"><ht-icon name="price-drop" [size]="16" /> Price alerts</a>
+              <button type="button" class="menu-item w-full text-rose-600" (click)="logout()"><ht-icon name="logout" [size]="16" /> Sign out</button>
+            </div>
+          }
+        </div>
+      } @else {
+        <a routerLink="/login" class="btn-dark btn-sm ml-1 !rounded-full">Sign in</a>
+      }
+    </div>
+  </div>
+
+  @if (menu() === 'mobile') {
+    <nav class="container-page flex flex-col gap-1 border-t border-ink-100 py-3 lg:hidden dark:border-ink-800">
+      @for (item of nav; track item.label) {
+        <a [routerLink]="item.link" [queryParams]="item.query" class="menu-item" (click)="closeMenus()">{{ item.label }}</a>
+      }
+      <a routerLink="/account/wishlist" class="menu-item" (click)="closeMenus()">Wishlist</a>
+    </nav>
+  }
+</header>
+@if (menu() !== 'none' && menu() !== 'mobile') {
+  <div class="fixed inset-0 z-30" (click)="closeMenus()" aria-hidden="true"></div>
+}

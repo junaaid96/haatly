@@ -1,0 +1,132 @@
+@if (data(); as d) {
+  <div class="space-y-6">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h1 class="text-3xl font-extrabold">Dashboard</h1>
+        <p class="text-sm text-ink-500">Last 30 days at a glance.</p>
+      </div>
+      @if (ai(); as a) {
+        <div class="card flex items-center gap-3 !rounded-2xl px-4 py-2 text-xs">
+          <ht-icon name="bot" [size]="16" class="text-brand-600" />
+          <span>Chat: <b [class]="a.chatAvailable ? 'text-emerald-600' : 'text-rose-600'">{{ a.chatAvailable ? a.chatModel : 'offline' }}</b></span>
+          <span>Vectors: <b>{{ a.indexedProducts }}</b></span>
+          <button type="button" class="link" (click)="reindex()">Re-index</button>
+        </div>
+      }
+    </div>
+
+    <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      @for (k of kpis(); track k.label) {
+        <div class="card p-5">
+          <div class="flex items-center justify-between text-ink-500"><span class="text-sm font-medium">{{ k.label }}</span><ht-icon [name]="k.icon" [size]="18" /></div>
+          <p class="mt-2 font-display text-3xl font-extrabold">{{ k.value }}</p>
+          @if (k.sub) {
+            <p class="mt-1 text-xs" [class]="k.up === undefined ? 'text-ink-500' : k.up ? 'text-emerald-600' : 'text-rose-600'">{{ k.sub }}</p>
+          }
+        </div>
+      }
+    </div>
+
+    <div class="grid gap-6 xl:grid-cols-[2fr_1fr]">
+      <section class="card p-6">
+        <h2 class="mb-4 font-display text-lg font-bold">Daily revenue</h2>
+        <ht-bar-chart [data]="sales()" ariaLabel="Daily revenue for the last 30 days" />
+      </section>
+      <section class="card p-6">
+        <h2 class="mb-4 font-display text-lg font-bold">Orders by status</h2>
+        <ul class="space-y-3">
+          @for (s of d.ordersByStatus; track s.name) {
+            <li class="space-y-1">
+              <div class="flex items-center justify-between text-sm"><ht-status-badge [status]="s.name" /><span class="font-semibold">{{ s.value }}</span></div>
+              <div class="h-1.5 rounded-full bg-ink-100 dark:bg-ink-800"><div class="h-full rounded-full bg-ink-900 dark:bg-white" [style.width.%]="(s.value / statusTotal()) * 100"></div></div>
+            </li>
+          }
+        </ul>
+      </section>
+    </div>
+
+    <div class="grid gap-6 xl:grid-cols-3">
+      <section class="card p-6">
+        <h2 class="mb-4 font-display text-lg font-bold">Revenue by category</h2>
+        <ul class="space-y-3">
+          @for (c of d.revenueByCategory; track c.name) {
+            <li class="space-y-1 text-sm">
+              <div class="flex justify-between"><span>{{ c.name }}</span><span class="font-semibold">{{ c.value | currency: 'USD' : 'symbol' : '1.0-0' }}</span></div>
+              <div class="h-2 rounded-full bg-ink-100 dark:bg-ink-800"><div class="h-full rounded-full bg-brand-500" [style.width.%]="(c.value / categoryMax()) * 100"></div></div>
+            </li>
+          }
+        </ul>
+      </section>
+      <section class="card p-6">
+        <h2 class="mb-4 font-display text-lg font-bold">Top products</h2>
+        <ol class="space-y-2.5 text-sm">
+          @for (p of d.topProducts; track p.productId; let i = $index) {
+            <li class="flex items-center gap-3">
+              <span class="grid h-6 w-6 place-items-center rounded-full bg-ink-100 text-xs font-bold dark:bg-ink-800">{{ i + 1 }}</span>
+              <span class="flex-1 truncate">{{ p.name }}</span>
+              <span class="text-ink-500">{{ p.units }} sold</span>
+            </li>
+          }
+        </ol>
+      </section>
+      <section class="card p-6">
+        <div class="mb-4 flex items-center justify-between">
+          <h2 class="font-display text-lg font-bold">Abandoned carts</h2>
+          <span class="chip">{{ d.abandonedCarts.count }} · {{ d.abandonedCarts.value | currency: 'USD' : 'symbol' : '1.0-0' }}</span>
+        </div>
+        <ul class="space-y-2.5 text-sm">
+          @for (c of d.abandonedCarts.recent; track c.cartId) {
+            <li class="flex items-center justify-between gap-2">
+              <span class="min-w-0"><span class="block truncate font-medium">{{ c.customer }}</span><span class="text-xs text-ink-400">{{ c.items }} items · {{ c.lastActivity | date: 'MMM d, h:mm a' }}</span></span>
+              <span class="font-semibold">{{ c.value | currency: 'USD' }}</span>
+            </li>
+          } @empty {
+            <li class="text-ink-500">No abandoned carts 🎉</li>
+          }
+        </ul>
+      </section>
+    </div>
+
+    <div class="grid gap-6 xl:grid-cols-[2fr_1fr]">
+      <section class="card overflow-x-auto">
+        <div class="flex items-center justify-between p-5 pb-2">
+          <h2 class="font-display text-lg font-bold">Recent orders</h2>
+          <a routerLink="/admin/orders" class="link text-sm">All orders</a>
+        </div>
+        <table class="table">
+          <thead><tr><th>Order</th><th>Customer</th><th>Status</th><th class="text-right">Total</th></tr></thead>
+          <tbody>
+            @for (o of d.recentOrders; track o.orderNumber) {
+              <tr>
+                <td><a [routerLink]="['/admin/orders', o.orderNumber]" class="link font-mono">{{ o.orderNumber }}</a></td>
+                <td>{{ o.customerName }}</td>
+                <td><ht-status-badge [status]="o.status" /></td>
+                <td class="text-right font-semibold">{{ o.total | currency: 'USD' }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </section>
+      <section class="card p-6">
+        <div class="mb-4 flex items-center justify-between">
+          <h2 class="font-display text-lg font-bold">Low stock</h2>
+          <a routerLink="/admin/inventory" [queryParams]="{ low: true }" class="link text-sm">Restock</a>
+        </div>
+        <ul class="space-y-2.5 text-sm">
+          @for (p of d.lowStock; track p.productId) {
+            <li class="flex items-center justify-between gap-2">
+              <a [routerLink]="['/admin/products', p.productId]" class="truncate hover:text-brand-600">{{ p.name }}</a>
+              <span class="chip" [class.!bg-rose-100]="p.stock === 0" [class.!text-rose-700]="p.stock === 0">{{ p.stock | number }} left</span>
+            </li>
+          }
+        </ul>
+      </section>
+    </div>
+  </div>
+} @else {
+  <div class="grid gap-4 sm:grid-cols-4">
+    @for (i of [1, 2, 3, 4]; track i) {
+      <div class="skeleton h-28"></div>
+    }
+  </div>
+}

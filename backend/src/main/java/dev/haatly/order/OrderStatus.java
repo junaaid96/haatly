@@ -1,0 +1,5 @@
+package dev.haatly.order;
+
+public enum OrderStatus {
+    PENDING, PAID, PROCESSING, SHIPPED, OUT_FOR_DELIVERY, DELIVERED, RETURN_REQUESTED, CANCELLED, REFUNDED
+}

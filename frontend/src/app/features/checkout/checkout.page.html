@@ -1,0 +1,163 @@
+<div class="container-page py-10">
+  <h1 class="mb-8 text-4xl font-extrabold">Checkout</h1>
+  @if (cart.cart() && cart.count() === 0 && !placing()) {
+    <div class="card p-8 text-center">
+      <p class="mb-3">Your cart is empty.</p>
+      <a routerLink="/products" class="btn-primary">Browse products</a>
+    </div>
+  } @else {
+    <div class="grid gap-8 lg:grid-cols-[1fr_380px]">
+      <div class="space-y-6">
+        <section class="card space-y-4 p-6" aria-labelledby="ship-to">
+          <h2 id="ship-to" class="checkout-step"><span>1</span> Shipping address</h2>
+          @if (addresses().length) {
+            <div class="grid gap-3 sm:grid-cols-2">
+              @for (a of addresses(); track a.id) {
+                <label class="option-card" [class.option-card-on]="addressId() === a.id">
+                  <input type="radio" name="address" class="sr-only" [checked]="addressId() === a.id" (change)="addressId.set(a.id)" />
+                  <span class="text-sm font-bold">{{ a.label || 'Address' }} @if (a.isDefault) {<span class="chip ml-1 !py-0 !text-[10px]">Default</span>}</span>
+                  <span class="text-sm text-ink-500">{{ a.fullName }} · {{ a.phone }}</span>
+                  <span class="text-sm text-ink-500">{{ a.line1 }}, {{ a.city }} {{ a.postalCode }}</span>
+                </label>
+              }
+              <label class="option-card" [class.option-card-on]="useNewAddress()">
+                <input type="radio" name="address" class="sr-only" [checked]="useNewAddress()" (change)="addressId.set(null)" />
+                <span class="flex items-center gap-2 text-sm font-bold"><ht-icon name="plus" [size]="16" /> Use a new address</span>
+              </label>
+            </div>
+          }
+          @if (useNewAddress()) {
+            <form class="grid gap-3 sm:grid-cols-2" [formGroup]="address">
+              <div><label class="label" for="a-name">Full name</label><input id="a-name" class="input" formControlName="fullName" autocomplete="name" />
+                @if (invalid('address', 'fullName')) {<p class="field-error">Full name is required</p>}</div>
+              <div><label class="label" for="a-phone">Phone</label><input id="a-phone" class="input" formControlName="phone" autocomplete="tel" placeholder="+1 206 555 0100" />
+                @if (invalid('address', 'phone')) {<p class="field-error">Enter a valid phone number</p>}</div>
+              <div class="sm:col-span-2"><label class="label" for="a-l1">Address</label><input id="a-l1" class="input" formControlName="line1" autocomplete="address-line1" placeholder="House, road, area" />
+                @if (invalid('address', 'line1')) {<p class="field-error">Address is required</p>}</div>
+              <div class="sm:col-span-2"><label class="label" for="a-l2">Apartment, suite (optional)</label><input id="a-l2" class="input" formControlName="line2" autocomplete="address-line2" /></div>
+              <div><label class="label" for="a-city">City</label><input id="a-city" class="input" formControlName="city" autocomplete="address-level2" />
+                @if (invalid('address', 'city')) {<p class="field-error">City is required</p>}</div>
+              <div><label class="label" for="a-zip">Postal code</label><input id="a-zip" class="input" formControlName="postalCode" autocomplete="postal-code" />
+                @if (invalid('address', 'postalCode')) {<p class="field-error">Postal code is required</p>}</div>
+              <div><label class="label" for="a-state">State / division</label><input id="a-state" class="input" formControlName="state" /></div>
+              <div><label class="label" for="a-country">Country</label><input id="a-country" class="input" formControlName="country" autocomplete="country-name" /></div>
+              <label class="flex items-center gap-2 text-sm sm:col-span-2"><input type="checkbox" class="accent-brand-600" formControlName="makeDefault" /> Save as my default address</label>
+            </form>
+          }
+        </section>
+
+        <section class="card space-y-4 p-6" [formGroup]="options" aria-labelledby="delivery">
+          <h2 id="delivery" class="checkout-step"><span>2</span> Delivery</h2>
+          <div class="grid gap-3 sm:grid-cols-3">
+            @for (s of shippingOptions; track s.value) {
+              <label class="option-card" [class.option-card-on]="options.controls.shippingMethod.value === s.value">
+                <input type="radio" class="sr-only" formControlName="shippingMethod" [value]="s.value" />
+                <span class="text-sm font-bold">{{ s.label }}</span>
+                <span class="text-xs text-ink-500">{{ s.detail }}</span>
+              </label>
+            }
+          </div>
+        </section>
+
+        <section class="card space-y-4 p-6" [formGroup]="options" aria-labelledby="savings">
+          <h2 id="savings" class="checkout-step"><span>3</span> Coupons & points</h2>
+          @if (appliedCoupon(); as code) {
+            <div class="flex items-center justify-between rounded-2xl bg-emerald-50 px-4 py-3 text-sm dark:bg-emerald-500/10">
+              <span class="font-semibold text-emerald-700 dark:text-emerald-300"><ht-icon name="coupon" [size]="16" /> {{ code }} applied</span>
+              <button type="button" class="text-xs text-ink-500 hover:text-rose-600" (click)="removeCoupon()">Remove</button>
+            </div>
+          } @else {
+            <div class="flex gap-2">
+              <input class="input uppercase" formControlName="couponCode" placeholder="Coupon code" aria-label="Coupon code" />
+              <button type="button" class="btn-dark" (click)="applyCoupon()">Apply</button>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              @for (c of coupons(); track c.id) {
+                <button type="button" class="chip hover:bg-brand-100 dark:hover:bg-brand-500/20" [title]="c.description" (click)="applyCoupon(c.code)">
+                  <ht-icon name="coupon" [size]="12" /> {{ c.code }} · {{ c.description }}
+                </button>
+              }
+            </div>
+          }
+          @if (quote(); as q) {
+            <div class="space-y-2 border-t border-ink-100 pt-4 dark:border-ink-800">
+              <div class="flex items-center justify-between text-sm">
+                <span><b>{{ q.availablePoints }}</b> Haatly points available (100 pts = $1)</span>
+                <button type="button" class="link text-xs" [disabled]="!maxPoints()" (click)="useMaxPoints()">Use max ({{ maxPoints() }})</button>
+              </div>
+              <input type="range" class="w-full accent-brand-600" min="0" [max]="maxPoints()" step="50" formControlName="pointsToRedeem" aria-label="Points to redeem" />
+              <p class="text-xs text-ink-500">Redeeming {{ options.controls.pointsToRedeem.value }} points · capped at 50% of your order</p>
+            </div>
+          }
+        </section>
+
+        <section class="card space-y-4 p-6" aria-labelledby="payment">
+          <h2 id="payment" class="checkout-step"><span>4</span> Payment</h2>
+          <div class="grid gap-3 sm:grid-cols-2" [formGroup]="options">
+            <label class="option-card" [class.option-card-on]="paymentMethod() === 'CARD'">
+              <input type="radio" class="sr-only" formControlName="paymentMethod" value="CARD" />
+              <span class="flex items-center gap-2 text-sm font-bold"><ht-icon name="card" [size]="16" /> Card</span>
+              <span class="text-xs text-ink-500">Simulated gateway — no real charge</span>
+            </label>
+            <label class="option-card" [class.option-card-on]="paymentMethod() === 'CASH_ON_DELIVERY'">
+              <input type="radio" class="sr-only" formControlName="paymentMethod" value="CASH_ON_DELIVERY" />
+              <span class="flex items-center gap-2 text-sm font-bold"><ht-icon name="truck" [size]="16" /> Cash on delivery</span>
+              <span class="text-xs text-ink-500">Pay when it arrives</span>
+            </label>
+          </div>
+          @if (paymentMethod() === 'CARD') {
+            <form class="grid gap-3 sm:grid-cols-4" [formGroup]="card">
+              <div class="sm:col-span-4"><label class="label" for="c-holder">Name on card</label><input id="c-holder" class="input" formControlName="holder" autocomplete="cc-name" />
+                @if (invalid('card', 'holder')) {<p class="field-error">Required</p>}</div>
+              <div class="sm:col-span-2"><label class="label" for="c-number">Card number</label><input id="c-number" class="input font-mono" formControlName="number" inputmode="numeric" autocomplete="cc-number" />
+                @if (invalid('card', 'number')) {<p class="field-error">Card number is invalid</p>}</div>
+              <div><label class="label" for="c-exp">Expiry</label><input id="c-exp" class="input font-mono" formControlName="expiry" placeholder="MM/YY" autocomplete="cc-exp" />
+                @if (invalid('card', 'expiry')) {<p class="field-error">Use a future MM/YY</p>}</div>
+              <div><label class="label" for="c-cvc">CVC</label><input id="c-cvc" class="input font-mono" formControlName="cvc" inputmode="numeric" autocomplete="cc-csc" />
+                @if (invalid('card', 'cvc')) {<p class="field-error">3–4 digits</p>}</div>
+              <p class="text-xs text-ink-500 sm:col-span-4">
+                Test cards: <code class="font-mono">4242 4242 4242 4242</code> succeeds · <code class="font-mono">4000 0000 0000 0002</code> is declined.
+              </p>
+            </form>
+          }
+        </section>
+      </div>
+
+      <aside class="card h-fit space-y-4 p-6 lg:sticky lg:top-28">
+        <p class="font-display text-xl font-bold">Summary</p>
+        <ul class="max-h-56 space-y-3 overflow-y-auto">
+          @for (i of cart.cart()?.items ?? []; track i.id) {
+            <li class="flex items-center gap-3 text-sm">
+              <span class="relative">
+                <img [src]="i.imageUrl" [alt]="i.productName" class="h-12 w-12 rounded-xl object-cover" />
+                <span class="badge-dot">{{ i.quantity }}</span>
+              </span>
+              <span class="min-w-0 flex-1 truncate">{{ i.productName }}</span>
+              <span class="font-semibold">{{ i.lineTotal | currency: 'USD' }}</span>
+            </li>
+          }
+        </ul>
+        @if (quote(); as q) {
+          <dl class="space-y-2 border-t border-ink-100 pt-4 text-sm dark:border-ink-800">
+            <div class="flex justify-between"><dt>Subtotal</dt><dd>{{ q.subtotal | currency: 'USD' }}</dd></div>
+            @if (q.discount > 0) {
+              <div class="flex justify-between text-emerald-600"><dt>Coupon {{ q.couponCode }}</dt><dd>−{{ q.discount | currency: 'USD' }}</dd></div>
+            }
+            @if (q.pointsDiscount > 0) {
+              <div class="flex justify-between text-emerald-600"><dt>Points ({{ q.pointsRedeemed }})</dt><dd>−{{ q.pointsDiscount | currency: 'USD' }}</dd></div>
+            }
+            <div class="flex justify-between"><dt>Shipping</dt><dd>{{ q.shipping === 0 ? 'Free' : (q.shipping | currency: 'USD') }}</dd></div>
+            <div class="flex justify-between"><dt>Tax (8%)</dt><dd>{{ q.tax | currency: 'USD' }}</dd></div>
+            <div class="flex justify-between border-t border-ink-100 pt-3 text-lg font-extrabold dark:border-ink-800"><dt>Total</dt><dd>{{ q.total | currency: 'USD' }}</dd></div>
+            <p class="text-xs text-brand-600">You’ll earn {{ q.pointsToEarn }} Haatly points on delivery.</p>
+          </dl>
+        } @else {
+          <div class="skeleton h-40"></div>
+        }
+        <button type="button" class="btn-primary w-full !py-3.5" [disabled]="placing() || !quote()" (click)="placeOrder()">
+          {{ placing() ? 'Placing order…' : 'Place order' }}
+        </button>
+      </aside>
+    </div>
+  }
+</div>

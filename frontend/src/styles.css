@@ -1,0 +1,171 @@
+@import 'tailwindcss';
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Bricolage Grotesque', 'Inter', ui-sans-serif, system-ui, sans-serif;
+  --color-brand-50: #fff7ed;
+  --color-brand-100: #ffedd5;
+  --color-brand-200: #fed7aa;
+  --color-brand-300: #fdba74;
+  --color-brand-400: #fb923c;
+  --color-brand-500: #f97316;
+  --color-brand-600: #ea580c;
+  --color-brand-700: #c2410c;
+  --color-ink-50: #f8f7f4;
+  --color-ink-100: #efede7;
+  --color-ink-200: #dedad0;
+  --color-ink-300: #c3beb0;
+  --color-ink-400: #8f897a;
+  --color-ink-500: #6b6557;
+  --color-ink-600: #4d483d;
+  --color-ink-700: #35312a;
+  --color-ink-800: #1f1d19;
+  --color-ink-900: #151411;
+  --color-ink-950: #0d0c0a;
+}
+
+@layer base {
+  html {
+    @apply bg-ink-50 text-ink-900 antialiased dark:bg-ink-950 dark:text-ink-100;
+    font-feature-settings: 'cv11', 'ss01';
+  }
+  h1,
+  h2,
+  h3,
+  .font-display {
+    font-family: var(--font-display);
+    letter-spacing: -0.02em;
+  }
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-brand-500;
+  }
+}
+
+@layer components {
+  .btn,
+  .btn-primary,
+  .btn-dark,
+  .btn-ghost {
+    @apply inline-flex items-center justify-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold transition
+      disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .btn-primary {
+    @apply bg-brand-600 text-white shadow-sm shadow-brand-600/30 hover:bg-brand-700;
+  }
+  .btn-dark {
+    @apply bg-ink-900 text-white hover:bg-ink-700 dark:bg-white dark:text-ink-900 dark:hover:bg-ink-200;
+  }
+  .btn-ghost {
+    @apply border border-ink-200 bg-white/60 hover:bg-white dark:border-ink-700 dark:bg-ink-900/60 dark:hover:bg-ink-800;
+  }
+  .btn-sm {
+    @apply px-3.5 py-1.5 text-xs;
+  }
+  .card {
+    @apply rounded-3xl border border-ink-200/70 bg-white shadow-sm dark:border-ink-800 dark:bg-ink-900;
+  }
+  .input {
+    @apply w-full rounded-xl border border-ink-200 bg-white px-3.5 py-2.5 text-sm outline-none transition
+      placeholder:text-ink-400 focus:border-brand-500 focus:ring-4 focus:ring-brand-500/15 dark:border-ink-700 dark:bg-ink-900;
+  }
+  .label {
+    @apply mb-1.5 block text-xs font-semibold tracking-wide text-ink-500 uppercase dark:text-ink-400;
+  }
+  .chip {
+    @apply inline-flex items-center gap-1 rounded-full bg-ink-100 px-2.5 py-1 text-xs font-medium text-ink-700 dark:bg-ink-800 dark:text-ink-200;
+  }
+  .link {
+    @apply font-semibold text-brand-600 hover:underline dark:text-brand-400;
+  }
+  .container-page {
+    @apply mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8;
+  }
+  .badge-dot {
+    @apply absolute -top-0.5 -right-0.5 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-ink-900 px-1 text-[10px] font-bold text-white dark:bg-white dark:text-ink-900;
+  }
+  .dropdown {
+    @apply absolute top-full z-50 mt-2 overflow-hidden rounded-2xl border border-ink-200 bg-white shadow-2xl shadow-ink-900/10 dark:border-ink-800 dark:bg-ink-900;
+  }
+  .menu-item {
+    @apply flex items-center gap-2.5 rounded-xl px-4 py-2 text-left text-sm font-medium hover:bg-ink-50 dark:hover:bg-ink-800/70;
+  }
+  .section-title {
+    @apply font-display text-2xl font-bold sm:text-3xl;
+  }
+  .table {
+    @apply w-full text-left text-sm;
+  }
+  .table th {
+    @apply border-b border-ink-200 px-4 py-3 text-xs font-semibold tracking-wide text-ink-500 uppercase dark:border-ink-800 dark:text-ink-400;
+  }
+  .table td {
+    @apply border-b border-ink-100 px-4 py-3 align-middle dark:border-ink-800/70;
+  }
+  .skeleton {
+    @apply animate-pulse rounded-2xl bg-ink-200/70 dark:bg-ink-800;
+  }
+  .filter-pill {
+    @apply flex items-center gap-2 rounded-xl px-3 py-2 text-left text-sm font-medium text-ink-600 hover:bg-ink-100 dark:text-ink-300 dark:hover:bg-ink-800;
+  }
+  .filter-pill-on {
+    @apply bg-ink-900 text-white hover:bg-ink-900 dark:bg-white dark:text-ink-900 dark:hover:bg-white;
+  }
+  .option-card {
+    @apply flex cursor-pointer flex-col gap-1 rounded-2xl border-2 border-ink-200 p-4 transition hover:border-ink-300 dark:border-ink-700;
+  }
+  .option-card-on {
+    @apply border-brand-600 bg-brand-50/60 hover:border-brand-600 dark:border-brand-500 dark:bg-brand-500/10;
+  }
+  .checkout-step {
+    @apply flex items-center gap-3 font-display text-xl font-bold;
+  }
+  .checkout-step > span {
+    @apply grid h-8 w-8 place-items-center rounded-full bg-ink-900 text-sm text-white dark:bg-white dark:text-ink-900;
+  }
+  .demo-btn {
+    @apply flex items-center gap-3 rounded-2xl border-2 border-dashed border-ink-200 p-3 transition hover:border-brand-500 hover:bg-brand-50/60 disabled:opacity-50 dark:border-ink-700 dark:hover:bg-brand-500/10;
+  }
+  .palette-active {
+    @apply bg-brand-50 dark:bg-brand-500/10;
+  }
+  .field-error {
+    @apply mt-1 text-xs text-rose-600;
+  }
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  scrollbar-width: none;
+}
+
+/* Assistant replies rendered from the model's Markdown subset */
+.chat-md p + p,
+.chat-md p + ul,
+.chat-md p + ol,
+.chat-md ul + p,
+.chat-md ol + p {
+  margin-top: 0.5rem;
+}
+.chat-md ul {
+  list-style: disc;
+  padding-left: 1.1rem;
+  margin-top: 0.25rem;
+}
+.chat-md ol {
+  list-style: decimal;
+  padding-left: 1.2rem;
+  margin-top: 0.25rem;
+}
+.chat-md li + li {
+  margin-top: 0.2rem;
+}
+.chat-md code {
+  font-size: 0.8em;
+  padding: 0 0.25rem;
+  border-radius: 0.25rem;
+  background: rgb(0 0 0 / 0.06);
+}

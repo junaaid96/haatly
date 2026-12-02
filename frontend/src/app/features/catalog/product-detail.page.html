@@ -1,0 +1,187 @@
+@switch (status()) {
+  @case ('loading') {
+    <div class="container-page grid gap-10 py-10 lg:grid-cols-2">
+      <div class="skeleton aspect-square"></div>
+      <div class="space-y-4"><div class="skeleton h-10 w-3/4"></div><div class="skeleton h-6 w-1/3"></div><div class="skeleton h-40"></div></div>
+    </div>
+  }
+  @case ('error') {
+    <div class="container-page py-20">
+      <ht-empty-state icon="search" title="Product not found" message="It may have been archived or the link is wrong.">
+        <a routerLink="/products" class="btn-primary mt-2">Browse products</a>
+      </ht-empty-state>
+    </div>
+  }
+  @case ('ready') {
+    @if (product(); as p) {
+      <div class="container-page space-y-16 py-8">
+        <nav class="flex items-center gap-1 text-xs text-ink-400" aria-label="Breadcrumb">
+          <a routerLink="/" class="hover:text-brand-600">Home</a>
+          <ht-icon name="chevron-right" [size]="12" />
+          <a routerLink="/products" [queryParams]="{ category: p.category.slug }" class="hover:text-brand-600">{{ p.category.name }}</a>
+          <ht-icon name="chevron-right" [size]="12" />
+          <span class="truncate">{{ p.name }}</span>
+        </nav>
+
+        <div class="grid gap-10 lg:grid-cols-[1.1fr_1fr]">
+          <div class="space-y-3">
+            <div class="card overflow-hidden !rounded-[2rem]">
+              @if (image(); as img) {
+                <img [src]="img.url" [alt]="img.alt" class="aspect-square w-full object-cover" />
+              }
+            </div>
+            <div class="flex gap-3">
+              @for (img of p.images; track img.id; let i = $index) {
+                <button
+                  type="button"
+                  class="h-20 w-20 overflow-hidden rounded-2xl border-2"
+                  [class]="i === imageIndex() ? 'border-brand-600' : 'border-transparent opacity-70'"
+                  [attr.aria-label]="'Show image ' + (i + 1)"
+                  (click)="imageIndex.set(i)"
+                >
+                  <img [src]="img.url" [alt]="img.alt" class="h-full w-full object-cover" />
+                </button>
+              }
+            </div>
+          </div>
+
+          <div class="space-y-6">
+            <div class="space-y-3">
+              @if (p.brand) {
+                <p class="text-sm font-bold tracking-wider text-brand-600 uppercase">{{ p.brand.name }}</p>
+              }
+              <h1 class="text-4xl leading-tight font-extrabold">{{ p.name }}</h1>
+              <div class="flex flex-wrap items-center gap-3 text-sm">
+                <a href="#reviews" class="hover:underline"><ht-rating-stars [rating]="p.ratingAvg" [count]="p.ratingCount" [size]="16" /></a>
+                <span class="text-ink-400">·</span>
+                <span class="text-ink-500">{{ p.soldCount }} sold</span>
+              </div>
+              <p class="text-ink-600 dark:text-ink-300">{{ p.shortDescription }}</p>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-3">
+              <ht-price [price]="variant()?.price ?? p.price" [compareAt]="p.compareAtPrice" [large]="true" />
+              @if (isLowest()) {
+                <span class="chip !bg-emerald-100 !text-emerald-700 dark:!bg-emerald-500/15 dark:!text-emerald-300">
+                  <ht-icon name="price-drop" [size]="13" /> Lowest price in 90 days
+                </span>
+              }
+            </div>
+
+            @if (p.variants.length > 1) {
+              <div>
+                <p class="label">Options</p>
+                <div class="flex flex-wrap gap-2">
+                  @for (v of p.variants; track v.id) {
+                    <button
+                      type="button"
+                      class="rounded-2xl border-2 px-4 py-2 text-sm font-semibold transition disabled:cursor-not-allowed disabled:line-through disabled:opacity-40"
+                      [class]="v.id === variant()?.id ? 'border-ink-900 dark:border-white' : 'border-ink-200 dark:border-ink-700'"
+                      [disabled]="v.stock <= 0"
+                      [attr.aria-pressed]="v.id === variant()?.id"
+                      (click)="selectedVariantId.set(v.id)"
+                    >
+                      {{ v.name }}
+                    </button>
+                  }
+                </div>
+              </div>
+            }
+
+            <div class="flex flex-wrap items-center gap-3">
+              @if (inStock()) {
+                <div class="flex items-center rounded-full border border-ink-200 dark:border-ink-700">
+                  <button type="button" class="p-3" aria-label="Decrease quantity" (click)="changeQty(-1)"><ht-icon name="minus" [size]="16" /></button>
+                  <span class="w-8 text-center font-semibold" aria-live="polite">{{ quantity() }}</span>
+                  <button type="button" class="p-3" aria-label="Increase quantity" (click)="changeQty(1)"><ht-icon name="plus" [size]="16" /></button>
+                </div>
+                <button type="button" class="btn-primary flex-1 !py-3.5 !text-base" (click)="addToCart()">
+                  <ht-icon name="cart" [size]="18" /> Add to cart
+                </button>
+              } @else {
+                <button type="button" class="btn-dark flex-1 !py-3.5 !text-base" (click)="createAlert('BACK_IN_STOCK')">
+                  <ht-icon name="bell" [size]="18" /> Notify me when back in stock
+                </button>
+              }
+              <button type="button" class="btn-ghost !p-3.5" [class.text-rose-600]="wished()" aria-label="Toggle wishlist" (click)="wishlist.toggle(p.id)">
+                <ht-icon name="heart" [filled]="wished()" />
+              </button>
+              <button type="button" class="btn-ghost !p-3.5" [class.text-brand-600]="compared()" aria-label="Toggle compare" (click)="compare.toggle(p.id)">
+                <ht-icon name="compare" />
+              </button>
+            </div>
+            <p class="text-sm" [class]="inStock() ? (lowStock() ? 'text-amber-600' : 'text-emerald-600') : 'text-rose-600'">
+              @if (!inStock()) {
+                Out of stock
+              } @else if (lowStock()) {
+                Hurry — only {{ variant()?.stock }} left
+              } @else {
+                In stock · ships in 1–2 business days
+              }
+            </p>
+
+            <div class="grid grid-cols-3 gap-2 text-center text-xs">
+              <div class="card !rounded-2xl p-3"><ht-icon name="truck" class="text-brand-600" /><p class="mt-1">Free shipping over $75</p></div>
+              <div class="card !rounded-2xl p-3"><ht-icon name="package-check" class="text-brand-600" /><p class="mt-1">30-day returns</p></div>
+              <div class="card !rounded-2xl p-3"><ht-icon name="gift" class="text-brand-600" /><p class="mt-1">Earn {{ p.price | currency: 'USD' : '' : '1.0-0' }} points</p></div>
+            </div>
+
+            <section class="card space-y-3 p-5" aria-labelledby="price-history">
+              <div class="flex items-center justify-between">
+                <h2 id="price-history" class="font-display text-lg font-bold">Price history</h2>
+                <span class="text-xs text-ink-500">90-day low {{ p.lowest90d | currency: 'USD' }} · high {{ p.highest90d | currency: 'USD' }}</span>
+              </div>
+              <ht-price-chart [points]="p.priceHistory" />
+              <div class="flex flex-wrap items-center gap-2 border-t border-ink-100 pt-3 dark:border-ink-800">
+                <span class="text-sm font-medium">Alert me at</span>
+                <input
+                  type="number"
+                  min="1"
+                  class="input !w-28 !py-2"
+                  [value]="alertTarget() ?? suggestedTarget()"
+                  (input)="alertTarget.set(+$any($event.target).value || null)"
+                  aria-label="Target price"
+                />
+                <button type="button" class="btn-dark btn-sm" (click)="createAlert('PRICE_DROP')">
+                  <ht-icon name="bell" [size]="14" /> Create price-drop alert
+                </button>
+              </div>
+            </section>
+          </div>
+        </div>
+
+        <section class="grid gap-10 lg:grid-cols-[1.4fr_1fr]">
+          <div class="space-y-3">
+            <h2 class="section-title">About this product</h2>
+            <p class="leading-relaxed whitespace-pre-line text-ink-700 dark:text-ink-300">{{ p.description }}</p>
+            <div class="flex flex-wrap gap-2 pt-2">
+              @for (t of p.tags; track t) {
+                <a routerLink="/products" [queryParams]="{ q: t }" class="chip">#{{ t }}</a>
+              }
+            </div>
+          </div>
+          @if (boughtTogether().length) {
+            <div class="card space-y-4 p-6">
+              <h2 class="font-display text-xl font-bold">Frequently bought together</h2>
+              <ul class="space-y-3">
+                @for (b of boughtTogether(); track b.id) {
+                  <li class="flex items-center gap-3">
+                    <img [src]="b.imageUrl" [alt]="b.name" class="h-14 w-14 rounded-xl object-cover" />
+                    <a [routerLink]="['/products', b.slug]" class="flex-1 text-sm font-semibold hover:text-brand-600">{{ b.name }}</a>
+                    <span class="text-sm font-bold">{{ b.price | currency: 'USD' }}</span>
+                  </li>
+                }
+              </ul>
+              <button type="button" class="btn-primary w-full" (click)="addBundle()">
+                Add all {{ boughtTogether().length + 1 }} · {{ bundleTotal() | currency: 'USD' }}
+              </button>
+            </div>
+          }
+        </section>
+
+        <ht-reviews-section id="reviews" [productId]="p.id" [slug]="p.slug" />
+        <ht-recently-viewed [excludeId]="p.id" />
+      </div>
+    }
+  }
+}
