@@ -1,16 +1,21 @@
-# Local infrastructure for Haatly.
-#   docker compose up -d                 → Postgres 18 + pgvector on localhost:5433
-#   docker compose --profile ai up -d    → also Ollama on localhost:11434 (free local LLM)
+# Haatly — full stack in containers.
+#   docker compose up -d --build            -> Postgres 18 + pgvector, Spring Boot API, Angular SSR storefront  (http://localhost:4201)
+#   docker compose --profile ai up -d       -> + Ollama (then pull the models, see README)
+#   docker compose up -d postgres           -> database only, for running backend/frontend natively
+#   docker compose down                     -> stop (data kept in volumes; add -v to wipe)
+# Settings come from .env (safe defaults); the values under `environment:` adapt them to the container network.
+name: haatly
+
 services:
   postgres:
     image: pgvector/pgvector:pg18
-    container_name: haatly-postgres
+    restart: unless-stopped
     environment:
       POSTGRES_DB: haatly
       POSTGRES_USER: haatly
       POSTGRES_PASSWORD: haatly
     ports:
-      - "5433:5432"
+      - "127.0.0.1:${POSTGRES_PORT:-5433}:5432"
     volumes:
       - haatly-pgdata:/var/lib/postgresql
     healthcheck:
@@ -19,10 +24,40 @@ services:
       timeout: 3s
       retries: 10
 
+  backend:
+    build: ./backend
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/haatly
+      CORS_ORIGINS: http://localhost:4201
+      MEDIA_DIR: /app/data/media
+      MEDIA_BASE_URL: http://localhost:4201/media
+      OLLAMA_BASE_URL: ${DOCKER_OLLAMA_URL:-http://ollama:11434}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - haatly-media:/app/data/media
+    ports:
+      - "${BACKEND_PORT:-8081}:8081"
+
+  frontend:
+    build: ./frontend
+    restart: unless-stopped
+    environment:
+      BACKEND_URL: http://backend:8081
+      NG_ALLOWED_HOSTS: ${NG_ALLOWED_HOSTS:-localhost,127.0.0.1}
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "${FRONTEND_PORT:-4201}:4201"
+
   ollama:
     image: ollama/ollama:latest
-    container_name: haatly-ollama
     profiles: ["ai"]
+    restart: unless-stopped
     ports:
       - "11434:11434"
     volumes:
@@ -30,4 +65,5 @@ services:
 
 volumes:
   haatly-pgdata:
+  haatly-media:
   haatly-ollama:

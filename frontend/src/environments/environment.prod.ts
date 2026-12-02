@@ -1,4 +1,5 @@
 export const environment = {
   production: true,
-  apiUrl: 'http://localhost:8081',
+  // Relative: the SSR server proxies /api and /media to the backend (see src/server.ts, BACKEND_URL).
+  apiUrl: '',
 };

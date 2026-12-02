@@ -221,7 +221,8 @@ haatly/
 │   ├── e2e/            Playwright end-to-end tests
 │   └── scripts/        screenshot generator for this README
 ├── docs/screenshots/
-├── docker-compose.yml  Postgres + pgvector (and optional Ollama)
+├── docker-compose.yml  Full stack: Postgres + pgvector, API, SSR web (+ optional Ollama)
+│                       (backend/Dockerfile, frontend/Dockerfile)
 └── .env                non-secret defaults (no keys required)
 ```
 
@@ -236,7 +237,38 @@ haatly/
 | Frontend | Angular 22 (standalone, zoneless, signals, SSR/hydration), Tailwind CSS 4, Lucide icons |
 | Quality | JUnit 5, AssertJ, Mockito, Testcontainers, Vitest, Playwright, ESLint (angular-eslint), Prettier |
 
-## Run locally
+## Run with Docker (one command)
+
+**Prerequisite:** Docker with Compose v2 (Docker Desktop, or Colima + the `docker` / `docker-compose` CLI on macOS).
+
+```bash
+git clone https://github.com/junaaid96/haatly.git
+cd haatly
+docker compose up -d --build        # Postgres 18 + pgvector, Spring Boot API, Angular SSR storefront (first build takes a few minutes)
+```
+
+Then open **http://localhost:4201** (customer demo: `customer@haatly.dev` / `Customer@123`, admin: `admin@haatly.dev` / `Admin@12345`).
+The API is on http://localhost:8081 (health: `/actuator/health`, docs: `/swagger-ui.html`).
+
+| Service | What it is | Port |
+|---|---|---|
+| `frontend` | Angular SSR on Node (non-root); proxies `/api` and `/media` to the API, so the browser stays same-origin | 4201 |
+| `backend` | Spring Boot 4 / Java 25 JRE, non-root, waits for a healthy database | 8081 |
+| `postgres` | PostgreSQL 18 + pgvector with a named volume (`haatly-pgdata`) | 5433 (host) |
+| `ollama` | Optional local AI, only with `--profile ai` | 11434 |
+
+```bash
+docker compose --profile ai up -d                                           # add Ollama (no API key needed)
+docker compose exec ollama sh -c "ollama pull qwen2.5:1.5b && ollama pull nomic-embed-text"   # one-time model download
+docker compose ps                                                           # services report (healthy) when ready
+docker compose logs -f backend                                              # follow the API log
+docker compose down                                                         # stop, keep data (add -v to wipe database and uploads)
+```
+
+Notes: ports can be changed with `FRONTEND_PORT`, `BACKEND_PORT` and `POSTGRES_PORT`; to use an Ollama already running on the host set
+`DOCKER_OLLAMA_URL=http://host.docker.internal:11434`. When serving on a domain other than `localhost`, add it to `NG_ALLOWED_HOSTS` (Angular SSR host check) and set `CORS_ORIGINS` / `MEDIA_BASE_URL`.
+
+## Run locally (without Docker for the app)
 
 **Prerequisites**: Java 25, Node 22+, Docker (or any PostgreSQL 18 with pgvector on port 5433), optionally [Ollama](https://ollama.com).
 
@@ -244,7 +276,7 @@ haatly/
 git clone https://github.com/junaaid96/haatly.git && cd haatly
 
 # 1. Database (Postgres 18 + pgvector on localhost:5433)
-docker compose up -d
+docker compose up -d postgres
 
 # 2. (optional, free) local AI — skip it and Haatly still works with fallbacks
 ollama pull qwen2.5:1.5b && ollama pull nomic-embed-text
